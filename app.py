@@ -30,38 +30,19 @@ def cached_png(word, shape, elev, azim):
 st.title("✶ Sacred Cipher")
 st.caption("A grimoire of number and form · English")
 
-with st.expander("✶ How to use this grimoire"):
-    st.markdown(
-        "1. **Type a word or name.**\n"
-        "2. **Pick a key.** Classic Fibonacci is "
-        "a good start.\n"
-        "3. **Read the numbers.** Each cipher gives "
-        "the word a value, reduced to one digit.\n"
-        "4. **See the sigil.** The word is traced "
-        "as a path over a sacred shape.\n"
-        "5. **Keep it.** Save the sigil or the "
-        "reading at the bottom.")
-
 text = st.text_input("Inscribe a word or name",
                      "Wisdom")
 n = max(1, len(letters(text)))
 
 st.header("I · The Key")
 key, key_label = pick_key(n)
-decode = st.checkbox(
-    "Decode instead (shift backward)",
-    help="Paste an encoded word, pick the same "
-    "key, and tick this to get the original.")
-style.folio("Key · " + " · ".join(map(str, key)))
+decode = st.checkbox("Decode")
 seq = key
 coded = shift(text, seq, decode)
 style.rune(text, coded)
 
 style.divider()
 st.header("II · Numbers & Roots")
-st.caption("Each cipher gives every letter a "
-           "number and adds them up. The root "
-           "adds the digits until one is left.")
 a = all_values(text)
 b = all_values(coded)
 rows = []
@@ -94,8 +75,6 @@ for k in a:
 
 style.divider()
 st.header("IV · The Sigil")
-st.caption("Pick a sacred shape. Your word is "
-           "drawn as a glowing path across it.")
 shape = st.selectbox("Template", list(SHAPES))
 word = st.radio("Trace", ["Original", "Encoded"],
                 horizontal=True)
