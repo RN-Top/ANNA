@@ -1,24 +1,17 @@
-"""The 3×3 number grid for English words.
+"""The 3×3 Pythagorean chart for English words.
 
-Pythagorean numbers: A=1 ... I=9, J=1 ... R=9,
-S=1 ... Z=8. Each word lights up the squares
-of the numbers it contains, in any order.
+Each letter reduces to 1-9 and lights its
+square. Order of letters does not matter.
 """
 from collections import Counter
 
 from cipher import letters, reduction
 
-# Rows top to bottom.
-LAYOUTS = {
-    "Pythagorean Chart": [[3, 6, 9],
-                          [2, 5, 8],
-                          [1, 4, 7]],
-    "Lo Shu Square": [[4, 9, 2],
-                      [3, 5, 7],
-                      [8, 1, 6]],
-}
+# Rows top to bottom (traditional chart).
+ROWS = [[3, 6, 9],
+        [2, 5, 8],
+        [1, 4, 7]]
 
-# Traditional names, Pythagorean Chart only.
 ARROWS = {
     (3, 6, 9): "Intellect",
     (2, 5, 8): "Emotional Balance",
@@ -44,10 +37,9 @@ def cell_letters(word):
     return out
 
 
-def position(layout, num):
+def position(num):
     """(x, y) of a number; centre square = (0, 0)."""
-    rows = LAYOUTS[layout]
-    for r, row in enumerate(rows):
+    for r, row in enumerate(ROWS):
         if num in row:
             return row.index(num) - 1, 1 - r
     raise ValueError(num)

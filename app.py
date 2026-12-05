@@ -1,13 +1,14 @@
-"""Sacred Geometry Cipher - English grimoire."""
+"""Sacred Cipher - one reading from a name."""
+import html
 import re
 
 import streamlit as st
 
 import style
-from keyui import pick_key
-from cipher import letters, all_values, shift
-from numer import digital_root, phi_check
-import sigil_ui
+from cipher import letters
+from numerology import reading
+from chart import sigil_png
+from meanings import NUMBER, ARROW, LESSON
 from report import make_report
 
 st.set_page_config(page_title="Sacred Cipher",
@@ -15,71 +16,60 @@ st.set_page_config(page_title="Sacred Cipher",
 style.apply()
 
 
+@st.cache_data(show_spinner=False)
+def cached_png(name):
+    return sigil_png(name)
+
+
 st.title("✶ Sacred Cipher")
-st.caption("A grimoire of number and form · English")
+name = st.text_input("Your full name", "",
+                     placeholder="Type a name")
 
-text = st.text_input("Inscribe a word or name",
-                     "Wisdom")
-n = max(1, len(letters(text)))
+if not letters(name):
+    st.caption("A reading from the letters of a "
+               "name, by Pythagorean numerology.")
+    st.stop()
 
-st.header("I · The Key")
-key, key_label = pick_key(n)
-decode = st.checkbox("Decode")
-seq = key
-coded = shift(text, seq, decode)
-style.rune(text, coded)
-
-style.divider()
-st.header("II · Numbers & Roots")
-a = all_values(text)
-b = all_values(coded)
-rows = []
-for k in a:
-    ra = digital_root(a[k])
-    rb = digital_root(b[k])
-    rows.append({
-        "System": k,
-        "Original": a[k],
-        "Root": " → ".join(map(str, ra)),
-        "Encoded": b[k],
-        "Root ": " → ".join(map(str, rb)),
-        "Same root": "✦" if ra[-1] == rb[-1] else "",
-    })
-st.dataframe(rows, hide_index=True)
-st.caption("Any two numbers share a root about "
-           "1 time in 9 (11%) by chance alone.")
+r = reading(name)
+st.markdown("<div class='rune'>✶ "
+            + html.escape(name) + " ✶</div>",
+            unsafe_allow_html=True)
+st.image(cached_png(name))
 
 style.divider()
-st.header("III · The Golden Measure")
-st.caption("Marks when original ÷ encoded is "
-           "within 1% of φ (1.618).")
-for k in a:
-    r, hit = phi_check(a[k], b[k])
-    if r is None:
-        continue
-    mark = " <span class='hit'>✦ near φ</span>"
-    style.folio(f"{k} · ratio {r:.4f}"
-                + (mark if hit else ""))
+st.header("The Core")
+for label, s in r["core"].items():
+    title, words = NUMBER[s[-1]]
+    path = " → ".join(map(str, s))
+    style.folio(f"<b>{label} · {s[-1]}</b> "
+                f"&nbsp;{title}<br>"
+                f"<small>{words} &nbsp;({path})</small>")
 
 style.divider()
-st.header("IV · The Sigil")
-png, gif, sig_name = sigil_ui.show(text, coded)
+st.header("The Chart")
+for n in r["strongest"]:
+    title, words = NUMBER[n]
+    style.folio(f"<b>Strongest · {n}</b> &nbsp;"
+                f"{title} — {r['counts'][n]} letters"
+                f"<br><small>{words}</small>")
+for nums, nm in r["arrows"]:
+    line = "-".join(map(str, nums))
+    style.folio(f"<b>Arrow of {nm}</b> ({line})"
+                f"<br><small>{ARROW[nm]}</small>")
+if r["missing"]:
+    lessons = "<br>".join(
+        f"{n} · {LESSON[n]}" for n in r["missing"])
+    style.folio(f"<b>Lessons</b> (missing numbers)"
+                f"<br><small>{lessons}</small>")
 
 style.divider()
-st.header("V · Keep")
-slug = re.sub(r"[^A-Za-z0-9]+", "-", text)
-slug = slug.strip("-") or "sigil"
-st.download_button("✶ Save sigil as photo (PNG)",
-                   png, f"{slug}-sigil.png",
-                   "image/png")
-if gif:
-    st.download_button("✶ Save rotating sigil (GIF)",
-                       gif, f"{slug}-sigil.gif",
-                       "image/gif")
-settings = key_label + (", decode" if decode
-                        else "")
-txt = make_report(text, coded, seq, settings,
-                  a, b, sig_name, "Sigil")
-st.download_button("✶ Save reading as text",
-                   txt, f"{slug}-reading.txt",
-                   "text/plain")
+slug = re.sub(r"[^A-Za-z0-9]+", "-", name)
+slug = slug.strip("-") or "reading"
+c1, c2 = st.columns(2)
+c1.download_button("✶ Save sigil", cached_png(name),
+                   f"{slug}-sigil.png", "image/png")
+c2.download_button("✶ Save reading",
+                   make_report(name, r),
+                   f"{slug}-reading.txt", "text/plain")
+st.caption("Traditional Pythagorean numerology: "
+           "a symbolic reading, not a prediction.")

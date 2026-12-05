@@ -1,38 +1,41 @@
-"""Plain-text record of one reading, to download."""
+"""The reading as plain text, to save."""
 from datetime import date
 
-from numer import digital_root, phi_check
+from meanings import NUMBER, ARROW, LESSON
 
 
-def make_report(text, coded, seq, settings,
-                a, b, shape, word):
-    """Return the reading as one text string."""
+def steps(s):
+    return " > ".join(map(str, s))
+
+
+def make_report(name, r):
     out = [
-        "✶ SACRED CIPHER · English",
+        "✶ SACRED CIPHER · A READING",
+        f"Name: {name}",
         f"Date: {date.today().isoformat()}",
         "",
-        f"Word:    {text}",
-        f"Encoded: {coded}",
-        f"Key settings: {settings}",
-        "Key: " + ", ".join(map(str, seq)),
-        "",
-        "NUMBERS & ROOTS",
+        "CORE NUMBERS",
     ]
-    for k in a:
-        ra = " > ".join(map(str, digital_root(a[k])))
-        rb = " > ".join(map(str, digital_root(b[k])))
-        out.append(f"{k}")
-        out.append(f"  original {a[k]}  root {ra}")
-        out.append(f"  encoded  {b[k]}  root {rb}")
-    out.append("(Shared roots happen 1 in 9 "
-               "by chance.)")
-    out += ["", "GOLDEN MEASURE (within 1% of phi)"]
-    for k in a:
-        r, hit = phi_check(a[k], b[k])
-        if r is None:
+    for label, s in r["core"].items():
+        title, words = NUMBER[s[-1]]
+        out.append(f"{label}: {steps(s)}  "
+                   f"{title} - {words}")
+    out += ["", "STRONGEST NUMBER"]
+    for n in r["strongest"]:
+        title, words = NUMBER[n]
+        out.append(f"{n} ({r['counts'][n]} letters) "
+                   f"{title} - {words}")
+    out += ["", "ARROWS (complete lines)"]
+    for nums, nm in r["arrows"] or [((), "")]:
+        if not nm:
+            out.append("none")
             continue
-        flag = "  * near phi" if hit else ""
-        out.append(f"{k}: {r:.4f}{flag}")
-    out += ["", f"Sigil: {shape}",
-            "Rule: A=1..Z=26, mod number of points."]
+        out.append(f"{nm} ({'-'.join(map(str, nums))})"
+                   f" - {ARROW[nm]}")
+    out += ["", "LESSONS (missing numbers)"]
+    for n in r["missing"] or [0]:
+        out.append("none" if not n
+                   else f"{n}: {LESSON[n]}")
+    out += ["", "Traditional Pythagorean numerology:",
+            "a symbolic reading, not a prediction."]
     return "\n".join(out) + "\n"
