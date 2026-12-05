@@ -105,9 +105,13 @@ def _trace(ax, pts, idx):
     if not idx:
         return
     p = pts[idx]
+    last = p[-1]
+    # Close the shape: return to the first point.
+    if len(idx) > 1:
+        p = pts[idx + [idx[0]]]
     glow_line(ax, p[:, 0], p[:, 1], p[:, 2], NEON)
     glow_dot(ax, p[0], ROSE)
-    glow_dot(ax, p[-1], NEON, marker="s")
+    glow_dot(ax, last, NEON, marker="s")
 
 
 def _frame(ax, pts):
