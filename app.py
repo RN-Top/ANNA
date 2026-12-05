@@ -7,24 +7,12 @@ import style
 from keyui import pick_key
 from cipher import letters, all_values, shift
 from numer import digital_root, phi_check
-from shapes import SHAPES
-from sigil import draw, spin_gif, still_png
-from sigil import start_view
+import sigil_ui
 from report import make_report
 
 st.set_page_config(page_title="Sacred Cipher",
                    page_icon="✶")
 style.apply()
-
-
-@st.cache_data(show_spinner=False)
-def cached_gif(word, shape, elev):
-    return spin_gif(word, shape, elev)
-
-
-@st.cache_data(show_spinner=False)
-def cached_png(word, shape, elev, azim):
-    return still_png(word, shape, elev, azim)
 
 
 st.title("✶ Sacred Cipher")
@@ -75,42 +63,23 @@ for k in a:
 
 style.divider()
 st.header("IV · The Sigil")
-shape = st.selectbox("Template", list(SHAPES))
-word = st.radio("Trace", ["Original", "Encoded"],
-                horizontal=True)
-src = text if word == "Original" else coded
-e0, a0 = start_view(shape)
-elev = st.slider("Tilt", -90, 90, e0)
-spin = st.toggle("✶ Animate (rotating sigil)",
-                 value=True)
-azim = a0
-if spin:
-    with st.spinner("Kindling the sigil…"):
-        gif = cached_gif(src, shape, elev)
-    st.image(gif)
-else:
-    azim = st.slider("Turn", -180, 360, a0)
-    st.pyplot(draw(src, shape, elev, azim))
-st.caption("Rule: letter number (A=1…Z=26) mod "
-           "number of points picks the point. "
-           "Rose ● start, cyan ■ end.")
+png, gif, sig_name = sigil_ui.show(text, coded)
 
 style.divider()
 st.header("V · Keep")
-slug = re.sub(r"[^A-Za-z0-9]+", "-", src)
+slug = re.sub(r"[^A-Za-z0-9]+", "-", text)
 slug = slug.strip("-") or "sigil"
-png = cached_png(src, shape, elev, azim)
 st.download_button("✶ Save sigil as photo (PNG)",
                    png, f"{slug}-sigil.png",
                    "image/png")
-if spin:
+if gif:
     st.download_button("✶ Save rotating sigil (GIF)",
                        gif, f"{slug}-sigil.gif",
                        "image/gif")
 settings = key_label + (", decode" if decode
                         else "")
 txt = make_report(text, coded, seq, settings,
-                  a, b, shape, word)
+                  a, b, sig_name, "Sigil")
 st.download_button("✶ Save reading as text",
                    txt, f"{slug}-reading.txt",
                    "text/plain")

@@ -33,6 +33,6 @@ def make_report(text, coded, seq, settings,
             continue
         flag = "  * near phi" if hit else ""
         out.append(f"{k}: {r:.4f}{flag}")
-    out += ["", f"Sigil: {word} word on {shape}",
+    out += ["", f"Sigil: {shape}",
             "Rule: A=1..Z=26, mod number of points."]
     return "\n".join(out) + "\n"
