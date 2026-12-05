@@ -10,6 +10,7 @@ from numerology import reading
 from chart import sigil_png
 from meanings import NUMBER, ARROW, LESSON
 from report import make_report
+import oracle
 
 st.set_page_config(page_title="Sacred Cipher",
                    page_icon="✶")
@@ -63,13 +64,33 @@ if r["missing"]:
                 f"<br><small>{lessons}</small>")
 
 style.divider()
+st.header("The Reading")
+voice = st.session_state.get("voice", {})
+key = oracle.find_key()
+if not key:
+    st.caption("Add your Claude API key in Streamlit "
+               "secrets to unlock the written reading.")
+elif st.button("✶ Reveal the reading"):
+    try:
+        with st.spinner("The grimoire is writing…"):
+            voice[name] = oracle.write_reading(
+                name, oracle.facts(name, r), key)
+        st.session_state["voice"] = voice
+    except Exception as e:
+        st.error(f"The reading failed: {e}")
+text = voice.get(name, "")
+if text:
+    paras = html.escape(text).split("\n\n")
+    style.folio("<br><br>".join(paras))
+
+style.divider()
 slug = re.sub(r"[^A-Za-z0-9]+", "-", name)
 slug = slug.strip("-") or "reading"
 c1, c2 = st.columns(2)
 c1.download_button("✶ Save sigil", cached_png(name),
                    f"{slug}-sigil.png", "image/png")
 c2.download_button("✶ Save reading",
-                   make_report(name, r),
+                   make_report(name, r, text),
                    f"{slug}-reading.txt", "text/plain")
 st.caption("Traditional Pythagorean numerology: "
            "a symbolic reading, not a prediction.")
