@@ -6,10 +6,18 @@ import numpy as np
 import streamlit as st
 
 import draw2d as d2
+import grid as g
+from draw_grid import grid_sigil
 import sigil as s3
 from shapes import SHAPES
 
-STYLES = ["Golden Spiral", "Mandala", "Sacred Shape"]
+STYLES = ["Number Grid", "Golden Spiral",
+          "Mandala", "Sacred Shape"]
+
+
+@st.cache_data(show_spinner=False)
+def grid_png(w, lay, w2):
+    return d2.to_png(grid_sigil(w, lay, w2))
 
 
 @st.cache_data(show_spinner=False)
@@ -50,6 +58,8 @@ def show(text, coded):
     pick = st.radio("Word", ["Original", "Encoded"],
                     horizontal=True)
     w = text if pick == "Original" else coded
+    if kind == "Number Grid":
+        return _grid(w)
     spin = st.toggle("✶ Rotate", value=True)
 
     if kind == "Sacred Shape":
@@ -69,6 +79,36 @@ def show(text, coded):
     st.image(gif or png)
     _legend(w, w2)
     return png, gif, name
+
+
+def _grid(w):
+    lay = st.radio("Grid", list(g.LAYOUTS),
+                   horizontal=True)
+    w2 = st.text_input("Compare with another word",
+                       "", placeholder="optional")
+    png = grid_png(w, lay, w2)
+    st.image(png)
+    st.caption("A=1 … I=9, J=1 … R=9, S=1 … Z=8. "
+               "Bigger dot = more letters there.")
+    if lay == "Pythagorean Chart":
+        arr = g.full_arrows(w)
+        if arr:
+            st.markdown("**Arrows (gold):** " + ", ".join(
+                f"{name} ({'-'.join(map(str, n))})"
+                for n, name in arr))
+        else:
+            st.markdown("**Arrows:** none complete")
+    miss = g.missing(w)
+    if miss:
+        st.markdown("**Missing numbers:** "
+                    + ", ".join(map(str, miss)))
+    if w2.strip():
+        both = sorted(set(g.counts(w))
+                      & set(g.counts(w2)))
+        st.markdown("**Shared numbers:** "
+                    + (", ".join(map(str, both))
+                       or "none"))
+    return png, None, f"Number Grid ({lay})"
 
 
 def _shape(w, spin):
