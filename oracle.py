@@ -15,7 +15,7 @@ SYSTEM = (
     "Write a numerology reading for a name, "
     "using ONLY the facts given. Tone: dark, "
     "poetic, warm, direct, like candlelight on "
-    "vellum. About 220 words, 4 short "
+    "vellum. About 300 words, 5 short "
     "paragraphs, no headings, no lists. Speak "
     "to the reader as 'you'. Tie the numbers "
     "together into one portrait. No predictions "
@@ -60,17 +60,30 @@ def facts(name, r):
     return "\n".join(out)
 
 
+def trim(text):
+    """If cut short, end at the last full sentence."""
+    end = max(text.rfind(c) for c in ".!?")
+    return text[:end + 1] if end > 0 else text
+
+
+# Bump VERSION to clear old saved readings.
+VERSION = 2
+
+
 @st.cache_data(show_spinner=False)
-def write_reading(name, fact_text, key):
+def write_reading(name, fact_text, key, v=VERSION):
     """Ask Claude. Cached, so one name = one call."""
     import anthropic
     client = anthropic.Anthropic(api_key=key)
     msg = client.messages.create(
         model=MODEL,
-        max_tokens=900,
+        max_tokens=4000,
         system=SYSTEM,
         messages=[{"role": "user",
                    "content": fact_text}],
     )
-    return "".join(b.text for b in msg.content
+    text = "".join(b.text for b in msg.content
                    if b.type == "text").strip()
+    if msg.stop_reason == "max_tokens":
+        text = trim(text)
+    return text
